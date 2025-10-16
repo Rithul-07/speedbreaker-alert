@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "999730742441",
+    "project_id": "speedbreaker-alert-system",
+    "storage_bucket": "speedbreaker-alert-system.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:999730742441:android:7eb91dc57a6f05617f95b8",
+        "android_client_info": {
+          "package_name": "com.rrk79.speedbreakeralert"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBgcgcyYmet8d7J5psaaX2aWZhpwASpfp0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
