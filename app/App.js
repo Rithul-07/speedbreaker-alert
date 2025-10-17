@@ -40,6 +40,7 @@ export default function App() {
   const [lastBump, setLastBump] = useState(0);
   
   const [lastDetectedLabel, setLastDetectedLabel] = useState("None");
+  const [errorMsg, setErrorMsg] = useState(null);
 
   
   useEffect(() => {
@@ -56,21 +57,34 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    let locationUpSubscription;
+
     (async () => {
-      let { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== "granted") {
-        Alert.alert("Permission Error", "Location access is required for navigation.");
-        return;
-      }
-      
-      const locationUp = await Location.watchPositionAsync(
-        { accuracy: Location.Accuracy.BestForNavigation, timeInterval: 500, distanceInterval: 1 },
-        (newLocation) => setLocation(newLocation.coords)
-      );
-      return () => {
-        locationUp.remove();
+      try {
+        let { status } = await Location.requestForegroundPermissionsAsync();
+        
+        if (status !== "granted") {
+          setErrorMsg("Location access is required. Please check app settings and restart.");
+          Alert.alert("Permission Required", "Location access is required for navigation. Please check app settings and restart the app.");
+          return;
+        }
+        
+        locationUpSubscription = await Location.watchPositionAsync(
+          { accuracy: Location.Accuracy.BestForNavigation, timeInterval: 500, distanceInterval: 1 },
+          (newLocation) => setLocation(newLocation.coords)
+        );
+      } catch (error) {
+        console.error("Location initialization error:", error);
+        setErrorMsg("Failed to initialize location services. Please restart the app.");
+        Alert.alert("Error", "Failed to start GPS services. Please restart the application.");
       }
     })();
+    
+    return () => {
+      if (locationUpSubscription && locationUpSubscription.remove) {
+        locationUpSubscription.remove();
+      }
+    };
   }, []);
 
   useEffect(() => {
@@ -147,7 +161,14 @@ export default function App() {
   if (!location) {
     return (
       <View style={styles.container}>
-        <Text style={{ fontSize: 18, color: '#333' }}>Waiting for location permissions and GPS signal...</Text>
+        <Text style={{ fontSize: 18, color: '#333' }}>
+          {errorMsg || "Waiting for location permissions and GPS signal..."}
+        </Text>
+        {errorMsg && (
+          <Text style={{ fontSize: 14, color: '#E53E3E', marginTop: 10 }}>
+            App may require a restart after granting permissions.
+          </Text>
+        )}
       </View>
     );
   }
