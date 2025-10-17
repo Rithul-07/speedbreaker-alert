@@ -176,7 +176,7 @@ export default function App() {
               key={index}
               event={{
                 ...eventStyle, 
-                position: { latitude: marker.latitude, longitude: marker.longitude }
+                position: { latitude: marker.latitude, longitude: marker.longitude } 
               }}
               isPulsing={false} 
             />
@@ -185,13 +185,11 @@ export default function App() {
       </MapView>
 
       
-      {/* Sensor HUD (Top Right) */}
       <View style={styles.sensorHudWrapper}>
           <SensorHUD accelData={accelData} gyroData={gyroData} lastDetectedLabel={lastDetectedLabel} />
       </View>
     
       
-      {/* Debug Overlay (Speed/Event) (Top Left) */}
       <View style={styles.debugOverlay}>
         <Text style={styles.debugText}>Speed: {(location.speed * 3.6).toFixed(1)} km/h</Text>
         <Text style={styles.debugText}>Last Event: {lastDetectedLabel}</Text>
@@ -211,7 +209,6 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
   },
   
-  // Styles for the Speed/Event overlay, now top-left
   debugOverlay: {
     position: 'absolute',
     top: 50, 
@@ -222,7 +219,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     zIndex: 10,
-    marginRight: 10, // Margin to prevent clash with Sensor HUD
+    marginRight: 10, 
   },
   debugText: {
     color: 'white',
@@ -231,10 +228,9 @@ const styles = StyleSheet.create({
     marginHorizontal: 5,
   },
   
-  // Wrapper for the SensorHUD to position it independently to the top-right
   sensorHudWrapper: {
     position: 'absolute',
-    top: 50, // Aligned with debugOverlay top
+    top: 50, 
     right: 10,
     zIndex: 10,
   }
