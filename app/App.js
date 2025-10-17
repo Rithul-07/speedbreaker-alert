@@ -34,6 +34,7 @@ const eventTypes = {
 export default function App() {
   
   const [location, setLocation] = useState(null);
+  const [isReady, setIsReady] = useState(false); // NEW STATE
   const [markers, setMarkers] = useState([]);
   const [accelData, setAccelData] = useState({ x: 0, y: 0, z: 0 });
   const [gyroData, setGyroData] = useState({ x: 0, y: 0, z: 0 });
@@ -71,7 +72,10 @@ export default function App() {
         
         locationUpSubscription = await Location.watchPositionAsync(
           { accuracy: Location.Accuracy.BestForNavigation, timeInterval: 500, distanceInterval: 1 },
-          (newLocation) => setLocation(newLocation.coords)
+          (newLocation) => {
+            setLocation(newLocation.coords);
+            setIsReady(true); // SET READY HERE
+          }
         );
       } catch (error) {
         console.error("Location initialization error:", error);
@@ -158,7 +162,7 @@ export default function App() {
   }, []); 
 
 
-  if (!location) {
+  if (!isReady || !location) { // CHECK isReady here
     return (
       <View style={styles.container}>
         <Text style={{ fontSize: 18, color: '#333' }}>
