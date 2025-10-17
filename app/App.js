@@ -189,7 +189,7 @@ export default function App() {
         followsUserLocation
       >
         
-        {markers.map((marker, index) => {
+        {markers.length > 0 && Array.isArray(markers) && Object.keys(eventTypes).length > 0 && markers.map((marker, index) => {
           
           const eventStyle = eventTypes[marker.label] || eventTypes["Speed Breaker"];
           return (
