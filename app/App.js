@@ -1,11 +1,11 @@
 import React, { useEffect, useState, useRef } from "react";
-import { StyleSheet, View, StatusBar, Text, Alert } from "react-native";
+import { StyleSheet, View, StatusBar, Text, Alert, AppState } from "react-native";
 import MapView from "react-native-maps";
 import * as Location from "expo-location";
 import * as Haptics from "expo-haptics";
 import { Accelerometer, Gyroscope } from "expo-sensors";
 import { db } from "../firebase";
-import { collection, addDoc, getDocs } from "firebase/firestore"; 
+import { collection, addDoc, onSnapshot } from "firebase/firestore"; 
 
 import SensorHUD from "./SensorHud";
 import CustomMarker from "./CustomMarker";
@@ -34,7 +34,7 @@ const eventTypes = {
 export default function App() {
   
   const [location, setLocation] = useState(null);
-  const [isReady, setIsReady] = useState(false); // NEW STATE
+  const [isReady, setIsReady] = useState(false); 
   const [markers, setMarkers] = useState([]);
   const [accelData, setAccelData] = useState({ x: 0, y: 0, z: 0 });
   const [gyroData, setGyroData] = useState({ x: 0, y: 0, z: 0 });
@@ -58,36 +58,62 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    let locationUpSubscription;
-
-    (async () => {
-      try {
-        let { status } = await Location.requestForegroundPermissionsAsync();
+    const checkPermissionsAndWatch = async () => {
+      let { status } = await Location.getForegroundPermissionsAsync();
+      
+      if (status !== "granted") {
+        setErrorMsg("Location access is required. Please check app settings and restart.");
         
-        if (status !== "granted") {
-          setErrorMsg("Location access is required. Please check app settings and restart.");
+        let { status: newStatus } = await Location.requestForegroundPermissionsAsync();
+        if (newStatus !== 'granted') {
           Alert.alert("Permission Required", "Location access is required for navigation. Please check app settings and restart the app.");
           return;
         }
-        
-        locationUpSubscription = await Location.watchPositionAsync(
-          { accuracy: Location.Accuracy.BestForNavigation, timeInterval: 500, distanceInterval: 1 },
-          (newLocation) => {
-            setLocation(newLocation.coords);
-            setIsReady(true); // SET READY HERE
-          }
-        );
-      } catch (error) {
-        console.error("Location initialization error:", error);
-        setErrorMsg("Failed to initialize location services. Please restart the app.");
-        Alert.alert("Error", "Failed to start GPS services. Please restart the application.");
       }
-    })();
+
+      const locationUpSubscription = await Location.watchPositionAsync(
+        { 
+          accuracy: Location.Accuracy.Balanced, 
+          timeInterval: 1000, 
+          distanceInterval: 10 
+        },
+        (newLocation) => {
+          setLocation(newLocation.coords);
+          if (!isReady) setIsReady(true);
+        }
+      );
+      
+      return locationUpSubscription;
+    };
+
+    let locationSubscription;
+    checkPermissionsAndWatch().then(sub => {
+      if (sub) {
+        locationSubscription = sub;
+      }
+    }).catch(error => {
+      console.error("Location initialization error:", error);
+      setErrorMsg("Failed to initialize location services. Please restart the app.");
+      Alert.alert("Error", "Failed to start GPS services. Please restart the application.");
+    });
     
-    return () => {
-      if (locationUpSubscription && locationUpSubscription.remove) {
-        locationUpSubscription.remove();
+    const handleAppStateChange = (nextAppState) => {
+      if (nextAppState === 'active') {
+        checkPermissionsAndWatch().then(sub => {
+          if (sub) {
+            locationSubscription = sub;
+          }
+        });
       }
+    };
+
+    const appStateSubscription = AppState.addEventListener('change', handleAppStateChange);
+
+    return () => {
+      if (locationSubscription && locationSubscription.remove) {
+        locationSubscription.remove();
+      }
+      appStateSubscription.remove();
     };
   }, []);
 
@@ -127,8 +153,6 @@ export default function App() {
           speed: speedKmH.toFixed(1)
         };
 
-        setMarkers((prev) => [...prev, newMarker]); 
-
         try {
           if (!db) {
             console.error("Firestore DB is not initialized.");
@@ -141,25 +165,26 @@ export default function App() {
       }
     };
     detectBump();
-  }, [accelData, gyroData, location]); 
+  }, [accelData, gyroData, location]);
 
   
   useEffect(() => {
-    const fetchMarkers = async () => {
-      if (!db) {
-        console.error("Firestore DB is not initialized for fetch.");
-        return;
-      }
-      try {
-        const snapshot = await getDocs(collection(db, "speedbreakers"));
-        const data = snapshot.docs.map((doc) => doc.data());
-        setMarkers(data);
-      } catch (error) {
-        console.error("Firebase fetch error:", error);
-      }
-    };
-    fetchMarkers();
-  }, []); 
+    if (!db) {
+      console.error("Firestore DB is not initialized for fetch.");
+      return;
+    }
+
+    const unsubscribe = onSnapshot(collection(db, "speedbreakers"), (snapshot) => {
+      const data = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+      setMarkers(data);
+    }, (error) => {
+      console.error("Firebase fetch error:", error);
+      setErrorMsg("Failed to fetch markers from the database.");
+      Alert.alert("Error", "Failed to fetch markers. Please check your connection and restart the app.");
+    });
+
+    return () => unsubscribe();
+  }, []);
 
 
   if (!isReady || !location) { // CHECK isReady here
