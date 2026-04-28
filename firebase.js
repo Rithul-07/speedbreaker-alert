@@ -1,7 +1,7 @@
-// firebase.js
-import { initializeApp } from "firebase/app";
-import { getFirestore } from "firebase/firestore";
+import firebase from '@react-native-firebase/app';
+import '@react-native-firebase/firestore';
 
+// Your web app's Firebase configuration
 const firebaseConfig = {
   apiKey: "AIzaSyADLVAfuzMoElNE4Mt-XZYpNCP-YBt34Dc",
   authDomain: "speedbreaker-alert-system.firebaseapp.com",
@@ -11,5 +11,9 @@ const firebaseConfig = {
   appId: "1:999730742441:web:776a2430313d11257f95b8"
 };
 
-const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app);
+// Initialize Firebase
+if (firebase.apps.length === 0) {
+  firebase.initializeApp(firebaseConfig);
+}
+
+export const db = firebase.firestore();
